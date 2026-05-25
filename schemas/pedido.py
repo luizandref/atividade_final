@@ -2,6 +2,15 @@ from pydantic import BaseModel
 from typing import List
 
 
+class ObservacaoInput(BaseModel):
+    observacao: str
+
+class PedidoFilaOut(BaseModel):
+    codigo: int
+    cpf: str
+    prioritario: bool
+    observacao: str
+
 class PedidoCreate(BaseModel):
     """Payload para criação de um pedido."""
 

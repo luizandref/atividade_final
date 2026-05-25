@@ -17,23 +17,26 @@ class Pedido:
 
     _seq = 1
 
-    def __init__(self, cliente: Cliente, qtd_max_produtos: int):
-        """Inicializa um novo pedido.
+    def __init__(
+        self,
+        cliente: Cliente,
+        qtd_max_produtos: int,
+        cpf_cliente: str | None = None,
+    ):
+        """Inicializa um novo pedido."""
 
-        Args:
-            cliente: Cliente dono do pedido.
-            qtd_max_produtos: Número máximo de produtos permitidos.
-
-        Raises:
-            ValueError: Se qtd_max_produtos for menor ou igual a zero.
-        """
         self._codigo = Pedido._seq
         Pedido._seq += 1
+
         self.cliente = cliente
+        self.cpf_cliente = cpf_cliente if cpf_cliente is not None else cliente.cpf
         self.qtd_max_produtos = int(qtd_max_produtos)
         self.listaProdutos: List[Produto] = []
+        self.itens = []
         self.esta_entregue: bool = False
+        self.estaEntregue = False
         self.esta_cancelado: bool = False
+        self.prioritario = False
         self.observacao: str = ""
 
         if self.qtd_max_produtos <= 0:
@@ -45,41 +48,31 @@ class Pedido:
         return self._codigo
 
     def adicionar_produto(self, produto: Produto) -> bool:
-        """Adiciona um produto ao pedido, respeitando o limite máximo.
+        """Adiciona um produto ao pedido."""
 
-        Args:
-            produto: Produto a ser adicionado.
-
-        Returns:
-            True se adicionado com sucesso, False se o limite já foi atingido.
-        """
         if len(self.listaProdutos) >= self.qtd_max_produtos:
             return False
+
         self.listaProdutos.append(produto)
+
         return True
 
     def finalizar(self) -> float:
-        """Finaliza o pedido, marca como entregue e calcula o total.
+        """Finaliza o pedido."""
 
-        Returns:
-            Soma dos preços finais de todos os produtos.
-        """
         self.esta_entregue = True
+        self.estaEntregue = True
+
         total = 0.0
+
         for p in self.listaProdutos:
             total += p.preco_final()
+
         return float(total)
 
     def adicionar_observacao(self, observacao: str) -> bool:
-        """Registra ou substitui a observação do pedido.
+        """Registra ou substitui a observação do pedido."""
 
-        Args:
-            observacao: Texto da observação (máx. 200 caracteres, não vazio).
-
-        Returns:
-            True se registrada, False se o pedido estiver finalizado,
-            a observação for vazia ou ultrapassar 200 caracteres.
-        """
         if self.esta_entregue:
             return False
 
@@ -95,9 +88,11 @@ class Pedido:
             return False
 
         self.observacao = observacao
+
         return True
 
     def cancelar(self) -> bool:
+
         if self.esta_entregue:
             return False
 
@@ -105,17 +100,30 @@ class Pedido:
             return False
 
         self.esta_cancelado = True
+
         return True
 
     def total_se_finalizado(self) -> float:
-        """Retorna o total do pedido apenas se já estiver finalizado.
+        """Retorna o total do pedido apenas se já estiver finalizado."""
 
-        Returns:
-            Total calculado se entregue, 0.0 caso contrário.
-        """
         if not self.esta_entregue:
             return 0.0
+
         total = 0.0
+
         for p in self.listaProdutos:
             total += p.preco_final()
+
         return float(total)
+
+    def tornar_prioritario(self) -> bool:
+
+        if self.estaEntregue:
+            return False
+
+        if self.esta_cancelado:
+            return False
+
+        self.prioritario = True
+
+        return True

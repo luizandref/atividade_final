@@ -1,9 +1,50 @@
-from fastapi import APIRouter, HTTPException
-from schemas.pedido import PedidoCreate, PedidoAddItem, PedidoOut, ObservacaoInput, ObservacaoOut
+from fastapi import APIRouter, HTTPException, Depends
+from schemas.pedido import (PedidoCreate,PedidoAddItem,PedidoOut,ObservacaoInput,ObservacaoOut,PedidoFilaOut
+)
+
 from services.lanchonete_service import service
+
+def get_service():
+    return service
 
 router = APIRouter(prefix="/lanchonete/pedidos", tags=["pedidos"])
 
+@router.get(
+    "/fila/preparo",
+    response_model=list[PedidoFilaOut]
+)
+def listar_fila(
+    svc = Depends(get_service)
+):
+
+    pedidos = svc.listar_fila_preparo()
+
+    return [
+        PedidoFilaOut(
+            codigo=p.codigo,
+            cpf=p.cpf_cliente,
+            prioritario=p.prioritario,
+            observacao=p.observacao
+        )
+        for p in pedidos
+    ]
+
+@router.post("/{cod_pedido}/prioridade")
+def tornar_prioritario(cod_pedido: int):
+    ok = service.tornar_pedido_prioritario(cod_pedido)
+    if not ok:
+        raise HTTPException(status_code=400, detail="Pedido não encontrado ou não pode ser priorizado")
+    return {"prioritario": True}
+
+@router.post("/{cod_pedido}/cancelar")
+def cancelar_pedido_post(cod_pedido: int):
+    ok = service.cancelar_pedido(cod_pedido)
+    if not ok:
+        raise HTTPException(
+            status_code=400,
+            detail="Pedido não encontrado ou não pode ser cancelado"
+        )
+    return {"cancelado": True}
 
 @router.post("", response_model=PedidoOut)
 def criar(payload: PedidoCreate):

@@ -11,6 +11,18 @@
 # funcionam corretamente em conjunto.
 # =============================================================================
 
+def test_deve_cancelar_pedido(client):
+    client.post("/clientes", json={"cpf": "11122233344", "nome": "Cliente X"})
+    client.post("/produtos", json={"codigo": 1, "valor": 10.0, "tipo": 2})
+    r = client.post(
+        "/lanchonete/pedidos",
+        json={"cpf": "11122233344", "cod_produto": 1, "qtd_max_produtos": 5},
+    )
+    cod_pedido = r.json()["codigo"]
+
+    response = client.post(f"/lanchonete/pedidos/{cod_pedido}/cancelar")
+
+    assert response.status_code == 200
 
 def test_fluxo_completo_pedido(client):
     """Simula o ciclo de vida completo de um pedido via API.
